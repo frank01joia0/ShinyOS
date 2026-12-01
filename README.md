@@ -12,7 +12,7 @@ A ShinyOS não é baseada em nenhuma outra distro. Ela junta:
 - um sistema base pequeno no estilo BSD (`/etc/rc.conf` + `/etc/rc.d`);
 - o **Nix** para instalar programas e o desktop **KDE Plasma 6**.
 
-Ela continua a **LunairOS**, a distro de uma amiga que foi descontinuada. Obrigado pela base. 💜
+Ela continua a **LunairOS**, a distro de uma amiga que foi descontinuada. Obrigado pela base. 
 
 **Versão atual:** 0.2.0 "Glimmer"
 
@@ -20,16 +20,16 @@ Ela continua a **LunairOS**, a distro de uma amiga que foi descontinuada. Obriga
 
 ## Destaques
 
-- 🖥️ **KDE Plasma 6** (Wayland) com Dolphin, Konsole, Kate, Okular, Gwenview, Firefox e o tema Oxygen
-- 📶 **Wi-Fi** com o comando `wifi`, com WPA2 e WPA3. Funciona com placas Intel, Realtek, MediaTek, Atheros e Broadcom
-- 🔐 **sudo** para quem é administrador (grupo `wheel`)
-- 📦 **Mais de 100 mil programas** pelo Nix: `pkg install htop`
-- 💿 **Instalador guiado em português**:
+-  **KDE Plasma 6** (Wayland) com Dolphin, Konsole, Kate, Okular, Gwenview, Firefox e o tema Oxygen
+-  **Wi-Fi** com o comando `wifi`, com WPA2 e WPA3. Funciona com placas Intel, Realtek, MediaTek, Atheros e Broadcom
+-  **sudo** para quem é administrador (grupo `wheel`)
+-  **Mais de 100 mil programas** pelo Nix: `pkg install htop`
+-  **Instalador guiado em português**:
   - escolhe o disco, o usuário, o teclado e o fuso por menus;
   - funciona em computadores **UEFI e BIOS**.
-- ⚙️ **Menu `shiny`** para Wi-Fi, usuários, senhas, rede, teclado, fuso, serviços e pacotes
-- 🛟 **Disco em ext4**, verificado sozinho a cada boot
-- 🌙 **Modo live**: experimente a distro pelo pendrive sem instalar nada
+- **Menu `shiny`** para Wi-Fi, usuários, senhas, rede, teclado, fuso, serviços e pacotes
+- **Disco em ext4**, verificado sozinho a cada boot
+- **Modo live**: experimente a distro pelo pendrive sem instalar nada
 
 ## Instalando
 
