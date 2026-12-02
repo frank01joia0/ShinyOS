@@ -12,13 +12,12 @@ TARBALL=$NIX_DIR/nix-$NIX_VERSION-x86_64-linux.tar.xz
 PROFILE=/nix/var/nix/profiles/default
 
 [ "$(id -u)" -eq 0 ] || { ui_warn "Rode como root."; exit 1; }
-if [ -x "$PROFILE/bin/nix" ]; then
-    ui_ok "O Nix já está instalado."
-    exit 0
+# /nix já preenchido (copiado do live com o KDE): só falta configurar o sistema
+have_store=; [ -x "$PROFILE/bin/nix" ] && have_store=1
+if [ -z "$have_store" ]; then
+    [ -f "$TARBALL" ] || { ui_warn "Tarball do Nix não encontrado em $NIX_DIR."; exit 1; }
+    ui_say "Instalando o Nix $NIX_VERSION..."
 fi
-[ -f "$TARBALL" ] || { ui_warn "Tarball do Nix não encontrado em $NIX_DIR."; exit 1; }
-
-ui_say "Instalando o Nix $NIX_VERSION..."
 
 # Usuários que o nix-daemon usa para compilar pacotes
 grep -q '^nixbld:' /etc/group || addgroup -S -g 30000 nixbld
@@ -28,28 +27,31 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
 done
 mkdir -p /var/empty
 
-# Extrai no disco (/var/tmp), não no /tmp que fica na RAM
-tmp=/var/tmp/shiny-nix.$$
-rm -rf "$tmp"
-mkdir -p "$tmp"
-trap 'rm -rf "$tmp"' EXIT
-tar -xJf "$TARBALL" -C "$tmp"
-src=$tmp/nix-$NIX_VERSION-x86_64-linux
-
 mkdir -p /nix/store /nix/var/nix/profiles/per-user /nix/var/nix/gcroots/per-user \
          /nix/var/nix/daemon-socket /etc/nix
 chown root:nixbld /nix/store
 chmod 1775 /nix/store
-ui_say "Copiando $(ls "$src/store" | wc -l) pacotes para /nix/store..."
-cp -a "$src/store/." /nix/store/
 
-nix=$(ls -d /nix/store/*-nix-"$NIX_VERSION" | head -n1)
-cacert=$(ls -d /nix/store/*-nss-cacert-* | grep -v '\.drv$' | head -n1)
-[ -x "$nix/bin/nix" ] || { ui_warn "Pacote do Nix não encontrado no tarball."; exit 1; }
+if [ -z "$have_store" ]; then
+    # Extrai no disco (/var/tmp), não no /tmp que fica na RAM
+    tmp=/var/tmp/shiny-nix.$$
+    rm -rf "$tmp"
+    mkdir -p "$tmp"
+    trap 'rm -rf "$tmp"' EXIT
+    tar -xJf "$TARBALL" -C "$tmp"
+    src=$tmp/nix-$NIX_VERSION-x86_64-linux
 
-"$nix/bin/nix-store" --load-db < "$src/.reginfo"
-export NIX_SSL_CERT_FILE=$cacert/etc/ssl/certs/ca-bundle.crt
-"$nix/bin/nix-env" -p "$PROFILE" -i "$nix" "$cacert" >/dev/null
+    ui_say "Copiando $(ls "$src/store" | wc -l) pacotes para /nix/store..."
+    cp -a "$src/store/." /nix/store/
+
+    nix=$(ls -d /nix/store/*-nix-"$NIX_VERSION" | head -n1)
+    cacert=$(ls -d /nix/store/*-nss-cacert-* | grep -v '\.drv$' | head -n1)
+    [ -x "$nix/bin/nix" ] || { ui_warn "Pacote do Nix não encontrado no tarball."; exit 1; }
+
+    "$nix/bin/nix-store" --load-db < "$src/.reginfo"
+    export NIX_SSL_CERT_FILE=$cacert/etc/ssl/certs/ca-bundle.crt
+    "$nix/bin/nix-env" -p "$PROFILE" -i "$nix" "$cacert" >/dev/null
+fi
 
 cat > /etc/nix/nix.conf <<CONF
 # /etc/nix/nix.conf — gerado pelo shiny-nix-setup
@@ -68,8 +70,8 @@ ui_rcconf_set nixdaemon_enable YES
 grep -q '^rc_services=.*nixdaemon' /etc/rc.conf ||
     sed -i 's/^rc_services="\(.*\)"/rc_services="\1 nixdaemon"/' /etc/rc.conf
 
-# Fora de chroot, já sobe o daemon
-if [ -d /proc/1 ] && [ "$(stat -c %i /)" = "$(stat -c %i /proc/1/root/. 2>/dev/null)" ]; then
+# Fora de chroot, já sobe o daemon (no boot do live quem sobe é o /etc/rc)
+if [ -z "${SHINY_NO_START:-}" ] && [ -d /proc/1 ] && [ "$(stat -c %i /)" = "$(stat -c %i /proc/1/root/. 2>/dev/null)" ]; then
     /etc/rc.d/nixdaemon start
 fi
 

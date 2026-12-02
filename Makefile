@@ -4,9 +4,9 @@
 TOP := $(CURDIR)
 
 PROJECT ?= ShinyOS
-VERSION ?= 0.2.0
-CODENAME ?= Glimmer
-KERNEL_VERSION ?= 6.18.59
+VERSION ?= 0.3.0
+CODENAME ?= Sparkle
+KERNEL_VERSION ?= 7.3.7
 BUSYBOX_VERSION ?= 1.38.0
 NIX_VERSION ?= 2.35.3
 NIX_SHA256 ?= 6ce3ce3703fdc241b560cba401c5d338042122fe5b1a81e07bf1a623f259eba0
@@ -27,7 +27,7 @@ ISO_IMAGE ?= $(BUILD)/$(PROJECT)-$(CODENAME)-$(VERSION).iso
 
 # QEMU
 QEMU ?= qemu-system-x86_64
-QEMU_MEM ?= 1G
+QEMU_MEM ?= 4G
 QEMU_DISK ?= $(BUILD)/disk.img
 QEMU_DISK_SIZE ?= 20G
 OVMF_CODE ?= $(firstword $(wildcard /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/ovmf/x64/OVMF_CODE.fd))
@@ -40,7 +40,7 @@ QEMU_UEFI = -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
 
 export
 
-.PHONY: all world release kernel buildkernel buildbusybox busybox builduserland userland efi nix ports \
+.PHONY: all world release kernel buildkernel buildbusybox busybox builduserland userland efi nix nix-live ports \
         buildworld initramfs iso run qemu run-uefi run-install run-disk check \
         install-deps-arch install-deps-debian clean cleanuserland cleankernel cleaninitramfs \
         cleaniso distclean help
@@ -80,7 +80,11 @@ ports: busybox
 initramfs buildworld: kernel busybox userland efi nix ports
 >$(MAKE) -C initramfs TOP="$(TOP)" all
 
-iso: initramfs
+# /nix do live com o KDE Plasma e o instalador gráfico (sem root, via bwrap)
+nix-live: nix
+>sh "$(TOP)/scripts/mknix.sh"
+
+iso: initramfs nix-live
 >$(MAKE) -C iso TOP="$(TOP)" all
 
 # --- testes no QEMU -------------------------------------------------------------
@@ -114,7 +118,7 @@ run-disk: $(BUILD)/OVMF_VARS.fd
 # --- dependências ---------------------------------------------------------------------
 check:
 >@missing=""; \
->for cmd in make gcc wget tar xz bzip2 bc bison flex perl cpio gzip xorriso mformat file; do \
+>for cmd in make gcc wget tar xz bzip2 bc bison flex perl cpio gzip xorriso mformat file bwrap; do \
 >    command -v $$cmd >/dev/null 2>&1 || missing="$$missing $$cmd"; \
 >done; \
 >command -v grub-mkrescue >/dev/null 2>&1 || command -v grub2-mkrescue >/dev/null 2>&1 || missing="$$missing grub"; \
@@ -129,13 +133,13 @@ check:
 
 install-deps-arch:
 >sudo pacman -S --needed base-devel wget bc bison flex perl openssl libelf pahole cpio \
->    xorriso mtools grub musl kbd file qemu-desktop edk2-ovmf
+>    xorriso mtools grub musl kbd file qemu-desktop edk2-ovmf bubblewrap
 
 install-deps-debian:
 >sudo apt update
 >sudo apt install -y build-essential wget xz-utils bzip2 bc bison flex perl libssl-dev libelf-dev \
 >    dwarves cpio gzip xorriso mtools grub-common grub-pc-bin grub-efi-amd64-bin \
->    qemu-system-x86 qemu-utils ovmf file musl-tools kbd
+>    qemu-system-x86 qemu-utils ovmf file musl-tools kbd bubblewrap
 
 # --- limpeza -------------------------------------------------------------------------
 cleanuserland:
@@ -154,6 +158,7 @@ cleaniso:
 >$(MAKE) -C iso TOP="$(TOP)" clean
 
 distclean:
+>chmod -R u+w "$(BUILD)/nixroot" 2>/dev/null || true   # o /nix/store é só leitura
 >rm -rf "$(BUILD)"
 
 help:
@@ -162,6 +167,7 @@ help:
 >@echo "  make kernel         - só o kernel"
 >@echo "  make busybox        - só o BusyBox"
 >@echo "  make userland       - só os programas da ShinyOS (shinyfetch, shiny-install)"
+>@echo "  make nix-live       - só o /nix do live (KDE Plasma + instalador gráfico)"
 >@echo "  make initramfs      - monta o sistema (rootfs + initramfs)"
 >@echo "  make run            - testa a ISO no QEMU (BIOS)"
 >@echo "  make run-uefi       - testa a ISO no QEMU (UEFI)"

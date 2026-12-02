@@ -28,7 +28,9 @@ if [ -e "$_P" ]; then
        [ -z "${WAYLAND_DISPLAY:-}" ] &&
        grep -q '^desktop_autostart="YES"' /etc/rc.conf 2>/dev/null; then
         shiny-session
-        printf '\n  O KDE foi fechado. Para abrir de novo: shiny-session\n\n'
+        printf '\n  O KDE foi fechado. Para abrir de novo: shiny-session\n'
+        [ -e /etc/shinyos/live ] && printf '  Para instalar em modo texto: sudo shiny-install\n'
+        echo
     fi
 fi
 unset _P

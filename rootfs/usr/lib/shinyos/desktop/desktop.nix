@@ -10,6 +10,15 @@ let
     config.allowUnfree = false;
   };
   kde = pkgs.kdePackages;
+
+  # Instalador gráfico do modo live (código em ./installer)
+  shiny-installer = pkgs.stdenv.mkDerivation {
+    pname = "shiny-installer";
+    version = "1";
+    src = ./installer;
+    nativeBuildInputs = [ pkgs.cmake pkgs.qt6.wrapQtAppsHook ];
+    buildInputs = [ pkgs.qt6.qtbase ];
+  };
 in
 pkgs.buildEnv {
   name = "shiny-desktop";
@@ -101,5 +110,7 @@ pkgs.buildEnv {
     kde.spectacle
     kde.kcalc
     firefox
+
+    shiny-installer
   ];
 }

@@ -3,8 +3,8 @@
 
 TOP ?= ..
 BUILD ?= $(TOP)/build
-KERNEL_VERSION ?= 6.18.59
-KERNEL_URL ?= https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$(KERNEL_VERSION).tar.xz
+KERNEL_VERSION ?= 7.3.7
+KERNEL_URL ?= https://cdn.kernel.org/pub/linux/kernel/v$(firstword $(subst ., ,$(KERNEL_VERSION))).x/linux-$(KERNEL_VERSION).tar.xz
 JOBS ?= $(shell nproc 2>/dev/null || echo 1)
 
 DL_DIR ?= $(BUILD)/distfiles

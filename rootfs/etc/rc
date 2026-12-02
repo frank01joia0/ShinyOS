@@ -45,8 +45,13 @@ if [ -e /etc/shinyos/live ]; then
     done
     if [ -n "$media" ] && mount -t iso9660 -o ro "$media" /run/shinyos/media 2>/dev/null; then
         [ -d /run/shinyos/media/firmware ] && mount --bind /run/shinyos/media/firmware /lib/firmware
+        if [ -d /run/shinyos/media/nix ]; then
+            msg "Preparando o KDE Plasma do live"
+            /usr/libexec/shinyos/live-setup
+            . /etc/rc.conf   # o live-setup liga os serviços do desktop
+        fi
     else
-        msg "Mídia de instalação não encontrada: sem firmware para Wi-Fi/GPU"
+        msg "Mídia de instalação não encontrada: sem firmware para Wi-Fi/GPU nem KDE"
     fi
 fi
 
