@@ -35,7 +35,7 @@ Ela continua a **LunairOS**, a distro de uma amiga que foi descontinuada. Obriga
 
 ## Instalando
 
-1. Baixe a ISO (veja [iso/ISO.md](iso/ISO.md): ela vem em 2 partes) ou compile (veja abaixo).
+1. Baixe a ISO no [BuzzHeavier](https://buzzheavier.com/g41tp70i6e8a) (arquivo único) ou na release do GitHub em 2 partes (veja [iso/ISO.md](iso/ISO.md)), ou compile (veja abaixo).
 2. Grave num pendrive. **Confira o `/dev/sdX`**: o disco escolhido é apagado.
 
    ```sh

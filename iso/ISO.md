@@ -1,14 +1,23 @@
 # ISO in releases
 
+## Download
+
+- **Arquivo único / single file:** [https://buzzheavier.com/g41tp70i6e8a](https://buzzheavier.com/g41tp70i6e8a)
+- **Ou em 2 partes / or in 2 parts:** [release 0.3.0](https://github.com/frank01joia0/ShinyOS/releases/tag/0.3.0) (veja abaixo como juntar / see below how to join)
+
+Confira o SHA-256 no fim desta página / Check the SHA-256 at the end of this page.
+
+## Por que não está aqui / Why it isn't here
+
 A ISO não fica no código: ela tem 3,5 GB e o GitHub só aceita até 100 MB por
-arquivo no repositório (e 2 GB por arquivo nas releases). Por isso ela está na
-**[release 0.3.0](https://github.com/frank01joia0/ShinyOS/releases/tag/0.3.0)**,
+arquivo no repositório (e 2 GB por arquivo nas releases). Por isso ela está no
+BuzzHeavier (link acima) e na **[release 0.3.0](https://github.com/frank01joia0/ShinyOS/releases/tag/0.3.0)**,
 dividida em 2 partes.
 
-*The ISO isn't in the source tree: it's 3.5 GB, so it's in the
-[0.3.0 release](https://github.com/frank01joia0/ShinyOS/releases/tag/0.3.0), split in 2 parts.*
+*The ISO isn't in the source tree: it's 3.5 GB, so it's on
+BuzzHeavier (link above) and in the [0.3.0 release](https://github.com/frank01joia0/ShinyOS/releases/tag/0.3.0), split in 2 parts.*
 
-## Como juntar / How to join
+## Como juntar as partes / How to join the parts
 
 Baixe as duas partes para a mesma pasta e junte:
 

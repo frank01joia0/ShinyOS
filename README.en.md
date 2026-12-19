@@ -35,7 +35,7 @@ It carries on **LunairOS**, a friend's distro that was discontinued. Thank you f
 
 ## Installing
 
-1. Download the ISO (see [iso/ISO.md](iso/ISO.md): it comes in 2 parts) or build it (see below).
+1. Download the ISO from [BuzzHeavier](https://buzzheavier.com/g41tp70i6e8a) (single file) or from the GitHub release in 2 parts (see [iso/ISO.md](iso/ISO.md)), or build it (see below).
 2. Write it to a USB stick. **Double-check `/dev/sdX`**: the chosen disk gets erased.
 
    ```sh
