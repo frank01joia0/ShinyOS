@@ -18,9 +18,18 @@ MODULES_DIR ?= $(KBUILD)/modules
 KHEADERS ?= $(BUILD)/kheaders
 GEN_INIT_CPIO ?= $(BUILD)/tools/gen_init_cpio
 
+# Driver proprietário da NVIDIA (580 legacy: GTX 750/900 até RTX 40, MX110/MX250...).
+# Aqui só o módulo do kernel; o OpenGL/Vulkan vem do Nix, no desktop.nix, e a
+# versão tem que ser a mesma: ela é lida de lá.
+DESKTOP_NIX ?= $(TOP)/rootfs/usr/lib/shinyos/desktop/desktop.nix
+NVIDIA_VERSION := $(shell sed -n 's/.*nvidiaVersion = "\(.*\)";.*/\1/p' "$(DESKTOP_NIX)")
+NVIDIA_SHA256 := 5975a86ee45bffcb626f51ae33d1169b108186a2ea47ad651e72f13fa4b6d6f9
+NVIDIA_RUN := $(DL_DIR)/NVIDIA-Linux-x86_64-$(NVIDIA_VERSION).run
+NVIDIA_SRC := $(KBUILD)/nvidia-$(NVIDIA_VERSION)
+
 .PHONY: all config menuconfig headers tools clean distclean mrproper
 
-all: $(KERNEL_IMAGE) $(MODULES_DIR)/.stamp headers tools
+all: $(KERNEL_IMAGE) $(MODULES_DIR)/.stamp $(MODULES_DIR)/.nvidia-stamp headers tools
 
 $(TARBALL):
 >mkdir -p "$(DL_DIR)"
@@ -60,6 +69,19 @@ $(MODULES_DIR)/.stamp: $(KERNEL_IMAGE)
 >mkdir -p "$(MODULES_DIR)"
 >$(MAKE) -C "$(KSRC)" INSTALL_MOD_PATH="$(MODULES_DIR)" INSTALL_MOD_STRIP=1 DEPMOD=/bin/true modules_install
 >touch "$@"
+
+$(MODULES_DIR)/.nvidia-stamp: $(MODULES_DIR)/.stamp $(DESKTOP_NIX)
+>sh "$(TOP)/ports/fetch.sh" "https://download.nvidia.com/XFree86/Linux-x86_64/$(NVIDIA_VERSION)/NVIDIA-Linux-x86_64-$(NVIDIA_VERSION).run" "$(NVIDIA_RUN)" "$(NVIDIA_SHA256)"
+>echo "[*] Compilando o módulo da NVIDIA $(NVIDIA_VERSION)..."
+>rm -rf "$(NVIDIA_SRC)"
+>sh "$(NVIDIA_RUN)" --extract-only --target "$(NVIDIA_SRC)" >/dev/null
+>$(MAKE) -C "$(NVIDIA_SRC)/kernel" SYSSRC="$(KSRC)" SYSOUT="$(KSRC)" NV_EXCLUDE_KERNEL_MODULES=nvidia-peermem -j"$(JOBS)" modules
+>kv=$$(cat "$(KSRC)/include/config/kernel.release"); d="$(MODULES_DIR)/lib/modules/$$kv/extra"; \
+>mkdir -p "$$d" && for m in nvidia nvidia-modeset nvidia-drm nvidia-uvm; do \
+>    strip --strip-debug -o "$$d/$$m.ko" "$(NVIDIA_SRC)/kernel/$$m.ko" || exit 1; done
+>rm -rf "$(NVIDIA_SRC)"
+>touch "$@"
+>echo "[✓] Módulo da NVIDIA pronto"
 
 # Headers da API do kernel, usados pelo musl-gcc para compilar o BusyBox
 headers: $(KHEADERS)/.stamp

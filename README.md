@@ -35,7 +35,7 @@ Ela continua a **LunairOS**, a distro de uma amiga que foi descontinuada. Obriga
 
 ## Instalando
 
-1. Baixe ou compile a ISO (veja abaixo).
+1. Baixe a ISO (veja [iso/ISO.md](iso/ISO.md): ela vem em 2 partes) ou compile (veja abaixo).
 2. Grave num pendrive. **Confira o `/dev/sdX`**: o disco escolhido é apagado.
 
    ```sh
@@ -52,6 +52,8 @@ Ela continua a **LunairOS**, a distro de uma amiga que foi descontinuada. Obriga
 - 4 GB de RAM;
 - 20 GB de disco;
 - pendrive de 4 GB ou mais.
+
+Tem suporte a notebooks Intel de 8ª geração em diante, como o **Lenovo IdeaPad S145 (2019, i5-8265U)**: touchpad I2C, Wi-Fi Realtek/Intel/Qualcomm, som, webcam, leitor de cartão, teclas Fn e economia de bateria.
 
 ## Usando
 
@@ -81,7 +83,7 @@ desktop_autostart="YES"
 ## Limitações conhecidas
 
 - Não há tela de login gráfica: o Plasma abre quando você entra no `tty1`.
-- Placas de vídeo **NVIDIA** ainda não têm driver. Intel, AMD e máquinas virtuais funcionam.
+- Placas **NVIDIA** usam o driver proprietário 580 (legacy), que vai da GTX 750 e GTX 900 às RTX 40, incluindo as MX110/MX250 de notebook. As RTX 50 ainda não funcionam. Em notebooks com Intel + NVIDIA, a tela fica na Intel e você roda um programa na NVIDIA com `prime-run programa`.
 - Redes Wi-Fi corporativas (eduroam) precisam ser configuradas à mão.
 - Bluetooth ainda não funciona.
 - Até agora, só foi testada em máquinas virtuais. Relatos de hardware de verdade são muito bem-vindos!
@@ -139,7 +141,7 @@ scripts/      scripts auxiliares de build (mknix.sh monta o /nix com o KDE)
 - [ ] Testes em hardware real
 - [ ] Tela de login gráfica
 - [ ] Bluetooth e eduroam pelo menu
-- [ ] Driver NVIDIA
+- [x] Driver NVIDIA (580 legacy)
 - [ ] Tema esqueumórfico próprio da ShinyOS
 
 ## Licença

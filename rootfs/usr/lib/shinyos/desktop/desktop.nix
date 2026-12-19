@@ -7,9 +7,18 @@ let
   nixpkgs = builtins.fetchTarball
     "https://releases.nixos.org/nixos/26.05/nixos-26.05.13050.08d3a97586f6/nixexprs.tar.xz";
   pkgs = import nixpkgs {
-    config.allowUnfree = false;
+    # Só o driver da NVIDIA é proprietário
+    config.allowUnfreePredicate = pkg: builtins.match "nvidia.*" (pkg.pname or "") != null;
   };
   kde = pkgs.kdePackages;
+
+  # OpenGL/Vulkan da NVIDIA (580 legacy). O módulo do kernel é compilado no
+  # kernel/Makefile, que lê esta versão daqui: as duas têm que ser iguais.
+  nvidiaVersion = "580.178.04";
+  nvidia = pkgs.linuxPackages.nvidiaPackages.legacy_580.override {
+    libsOnly = true;
+    disable32Bit = true;
+  };
 
   # Instalador gráfico do modo live (código em ./installer)
   shiny-installer = pkgs.stdenv.mkDerivation {
@@ -20,6 +29,7 @@ let
     buildInputs = [ pkgs.qt6.qtbase ];
   };
 in
+assert nvidia.version == nvidiaVersion;
 pkgs.buildEnv {
   name = "shiny-desktop";
   ignoreCollisions = true;
@@ -34,6 +44,7 @@ pkgs.buildEnv {
     eudev
     mesa
     libglvnd
+    nvidia
     vulkan-loader
     xwayland
     fontconfig

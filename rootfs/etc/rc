@@ -63,6 +63,23 @@ sleep 1
     [ -n "$m" ] && modprobe "$m" $args
 done
 
+# NVIDIA (driver proprietário): o nvidia-drm dá à placa o modo gráfico do
+# kernel (o KWin/Wayland precisa) e os /dev/nvidia* são criados aqui, já que
+# não temos o nvidia-modprobe
+if [ -d /sys/module/nvidia ]; then
+    modprobe nvidia_drm modeset=1 fbdev=1
+    modprobe nvidia_uvm
+    mknod -m 666 /dev/nvidiactl c 195 255 2>/dev/null
+    mknod -m 666 /dev/nvidia-modeset c 195 254 2>/dev/null
+    n=$(ls /proc/driver/nvidia/gpus 2>/dev/null | wc -l)
+    for i in $(seq 0 $((n - 1))); do mknod -m 666 "/dev/nvidia$i" c 195 "$i" 2>/dev/null; done
+    uvm=$(awk '$2 == "nvidia-uvm" { print $1 }' /proc/devices)
+    if [ -n "$uvm" ]; then
+        mknod -m 666 /dev/nvidia-uvm c "$uvm" 0 2>/dev/null
+        mknod -m 666 /dev/nvidia-uvm-tools c "$uvm" 1 2>/dev/null
+    fi
+fi
+
 /usr/libexec/shinyos/desktop-runtime
 
 hostname -F /etc/hostname
