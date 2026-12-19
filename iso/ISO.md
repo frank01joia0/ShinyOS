@@ -2,7 +2,7 @@
 
 ## Download
 
-- **Arquivo único / single file:** [https://buzzheavier.com/g41tp70i6e8a](https://buzzheavier.com/g41tp70i6e8a) (ainda é a ISO de 18/12, sem as correções da NVIDIA / still the Dec 18 ISO, without the NVIDIA fixes)
+- **Arquivo único / single file:** [https://buzzheavier.com/isgpsp9xmt3l](https://buzzheavier.com/isgpsp9xmt3l)
 - **Ou em 2 partes / or in 2 parts:** [release 0.3.0](https://github.com/frank01joia0/ShinyOS/releases/tag/0.3.0) (veja abaixo como juntar / see below how to join)
 
 Confira o SHA-256 no fim desta página / Check the SHA-256 at the end of this page.
