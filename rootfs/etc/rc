@@ -56,18 +56,15 @@ if [ -e /etc/shinyos/live ]; then
 fi
 
 msg "Carregando drivers"
-find /sys/devices -name modalias -exec cat {} + 2>/dev/null | sort -u | xargs modprobe -qab 2>/dev/null
-sleep 1
-
-[ -s /etc/modules ] && grep -v '^#' /etc/modules | while read -r m args; do
-    [ -n "$m" ] && modprobe "$m" $args
-done
-
 # NVIDIA (driver proprietário): o nvidia-drm dá à placa o modo gráfico do
 # kernel (o KWin/Wayland precisa) e os /dev/nvidia* são criados aqui, já que
-# não temos o nvidia-modprobe
-if [ -d /sys/module/nvidia ]; then
-    modprobe nvidia_drm modeset=1 fbdev=1
+# não temos o nvidia-modprobe. Vem antes dos outros drivers: se o nvidia_drm
+# entrasse pelo modalias, ficaria sem o modeset=1
+nvidia_gpu=
+for d in /sys/bus/pci/devices/*; do
+    [ "$(cat "$d/vendor" 2>/dev/null)" = 0x10de ] && case $(cat "$d/class") in 0x03*) nvidia_gpu=1 ;; esac
+done
+if [ -n "$nvidia_gpu" ] && modprobe nvidia_drm modeset=1 fbdev=1; then
     modprobe nvidia_uvm
     mknod -m 666 /dev/nvidiactl c 195 255 2>/dev/null
     mknod -m 666 /dev/nvidia-modeset c 195 254 2>/dev/null
@@ -79,6 +76,14 @@ if [ -d /sys/module/nvidia ]; then
         mknod -m 666 /dev/nvidia-uvm-tools c "$uvm" 1 2>/dev/null
     fi
 fi
+
+# O modprobe do BusyBox carrega um módulo por vez (não tem -a)
+find /sys/devices -name modalias -exec cat {} + 2>/dev/null | sort -u | xargs -n1 modprobe -q 2>/dev/null
+sleep 1
+
+[ -s /etc/modules ] && grep -v '^#' /etc/modules | while read -r m args; do
+    [ -n "$m" ] && modprobe "$m" $args
+done
 
 /usr/libexec/shinyos/desktop-runtime
 

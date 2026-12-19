@@ -79,6 +79,8 @@ $(MODULES_DIR)/.nvidia-stamp: $(MODULES_DIR)/.stamp $(DESKTOP_NIX)
 >kv=$$(cat "$(KSRC)/include/config/kernel.release"); d="$(MODULES_DIR)/lib/modules/$$kv/extra"; \
 >mkdir -p "$$d" && for m in nvidia nvidia-modeset nvidia-drm nvidia-uvm; do \
 >    strip --strip-debug -o "$$d/$$m.ko" "$(NVIDIA_SRC)/kernel/$$m.ko" || exit 1; done
+># Firmware GSP (RTX 20 em diante); vai para o /firmware da ISO, não para a RAM
+>fw="$(MODULES_DIR)/lib/firmware/nvidia/$(NVIDIA_VERSION)"; mkdir -p "$$fw" && cp "$(NVIDIA_SRC)"/firmware/gsp_*.bin "$$fw/"
 >rm -rf "$(NVIDIA_SRC)"
 >touch "$@"
 >echo "[✓] Módulo da NVIDIA pronto"

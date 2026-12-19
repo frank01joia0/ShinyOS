@@ -20,6 +20,17 @@ let
     disable32Bit = true;
   };
 
+  # O pacote libsOnly não traz os programas: o nvidia-smi sai do mesmo instalador
+  nvidia-smi = pkgs.stdenv.mkDerivation {
+    pname = "nvidia-smi";
+    version = nvidiaVersion;
+    src = nvidia.src;
+    unpackPhase = "sh $src --extract-only --target nv >/dev/null; cd nv";
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    runtimeDependencies = [ nvidia ];  # ele abre a libnvidia-ml com dlopen
+    installPhase = "install -Dm755 nvidia-smi $out/bin/nvidia-smi";
+  };
+
   # Instalador gráfico do modo live (código em ./installer)
   shiny-installer = pkgs.stdenv.mkDerivation {
     pname = "shiny-installer";
@@ -45,7 +56,10 @@ pkgs.buildEnv {
     mesa
     libglvnd
     nvidia
+    nvidia-smi
     vulkan-loader
+    mesa-demos    # glxinfo, eglinfo
+    vulkan-tools  # vulkaninfo
     xwayland
     fontconfig
     shared-mime-info

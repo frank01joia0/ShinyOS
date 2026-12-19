@@ -13,6 +13,8 @@ ISO_IMAGE ?= $(BUILD)/$(PROJECT)-$(CODENAME)-$(VERSION).iso
 EFI_IMAGE ?= $(BUILD)/BOOTX64.EFI
 GRUB_CFG ?= $(TOP)/iso/boot/grub/grub.cfg
 FIRMWARE_DIR ?= $(BUILD)/firmware
+# Firmware GSP da NVIDIA, extraído junto com o módulo (kernel/Makefile)
+NVIDIA_FW_DIR ?= $(BUILD)/kernel/modules/lib/firmware
 # /nix do live (Nix + KDE), montado pelo scripts/mknix.sh
 NIX_ROOT ?= $(BUILD)/nixroot/nix
 ISO_LABEL ?= SHINYOS_$(subst .,_,$(VERSION))
@@ -63,6 +65,7 @@ $(ISO_IMAGE): FORCE
 >cp "$(KERNEL_IMAGE)" "$(ISO_ROOT)/boot/vmlinuz"
 >cp "$(INITRAMFS_IMAGE)" "$(ISO_ROOT)/boot/initramfs.img"
 >@if [ -d "$(FIRMWARE_DIR)" ]; then cp -a "$(FIRMWARE_DIR)" "$(ISO_ROOT)/firmware"; else echo "[!] sem firmware na ISO"; fi
+>@if [ -d "$(NVIDIA_FW_DIR)" ]; then mkdir -p "$(ISO_ROOT)/firmware" && cp -a "$(NVIDIA_FW_DIR)/." "$(ISO_ROOT)/firmware/"; fi
 >sed 's/@PRETTY@/$(PROJECT) $(VERSION) "$(CODENAME)"/g' "$(GRUB_CFG)" > "$(ISO_ROOT)/boot/grub/grub.cfg"
 ># O /nix entra compactado (zisofs, o kernel descompacta ao ler) e com dono root.
 ># Só ele: o GRUB não lê arquivos compactados.

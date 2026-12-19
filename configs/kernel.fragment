@@ -158,6 +158,8 @@ CONFIG_RT2800USB=m
 CONFIG_MAC80211_HWSIM=m
 
 # GPUs (firmware vem de /lib/firmware)
+# i915 como módulo: embutido, ele subia antes do /lib/firmware e ficava sem o DMC
+CONFIG_DRM_I915=m
 CONFIG_DRM_AMDGPU=m
 CONFIG_DRM_AMD_DC=y
 CONFIG_DRM_XE=m
