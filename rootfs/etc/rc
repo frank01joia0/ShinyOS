@@ -64,6 +64,9 @@ nvidia_gpu=
 for d in /sys/bus/pci/devices/*; do
     [ "$(cat "$d/vendor" 2>/dev/null)" = 0x10de ] && case $(cat "$d/class") in 0x03*) nvidia_gpu=1 ;; esac
 done
+# shiny.nonvidia no boot (menu do GRUB) pula a NVIDIA, caso ela trave a máquina
+nvidia_skip='^$'
+grep -qw shiny.nonvidia /proc/cmdline && nvidia_gpu= nvidia_skip='^pci:v000010DE.*bc03'
 if [ -n "$nvidia_gpu" ] && modprobe nvidia_drm modeset=1 fbdev=1; then
     modprobe nvidia_uvm
     mknod -m 666 /dev/nvidiactl c 195 255 2>/dev/null
@@ -78,7 +81,7 @@ if [ -n "$nvidia_gpu" ] && modprobe nvidia_drm modeset=1 fbdev=1; then
 fi
 
 # O modprobe do BusyBox carrega um módulo por vez (não tem -a)
-find /sys/devices -name modalias -exec cat {} + 2>/dev/null | sort -u | xargs -n1 modprobe -q 2>/dev/null
+find /sys/devices -name modalias -exec cat {} + 2>/dev/null | sort -u | grep -v "$nvidia_skip" | xargs -n1 modprobe -q 2>/dev/null
 sleep 1
 
 [ -s /etc/modules ] && grep -v '^#' /etc/modules | while read -r m args; do

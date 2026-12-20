@@ -2,7 +2,7 @@
 
 ## Download
 
-- **Arquivo único / single file:** [https://buzzheavier.com/isgpsp9xmt3l](https://buzzheavier.com/isgpsp9xmt3l)
+- **Arquivo único / single file:** [https://buzzheavier.com/isgpsp9xmt3l](https://buzzheavier.com/isgpsp9xmt3l) (versão anterior, sem o regulatory.db / previous build, without regulatory.db)
 - **Ou em 2 partes / or in 2 parts:** [release 0.3.0](https://github.com/frank01joia0/ShinyOS/releases/tag/0.3.0) (veja abaixo como juntar / see below how to join)
 
 Confira o SHA-256 no fim desta página / Check the SHA-256 at the end of this page.
@@ -38,9 +38,9 @@ certutil -hashfile ShinyOS-Sparkle-0.3.0.iso SHA256
 O SHA-256 tem que dar / The SHA-256 must be:
 
 ```
-fecddc211b314542fa8d1c4a56d7da7006ab8ac308c0e32ec1d9458cb4e52096  ShinyOS-Sparkle-0.3.0.iso
-dfe23d09e32026a1c6f5d8054bfac59925cf7bd429f2e092614ffb58754fa22c  ShinyOS-Sparkle-0.3.0.iso.part1
-24793671abe8fe5843838b395972726e24347c377a65d9a285784ec0f60ed428  ShinyOS-Sparkle-0.3.0.iso.part2
+8648e7ed9b938f62e9fdf6c1d0aa007d6d67c3fe3c308c4a868a668ab97cd4a5  ShinyOS-Sparkle-0.3.0.iso
+c6a5b599c07b6c62fa0c100c7f46ab564d9606749db5012eb7415ef5cb656c16  ShinyOS-Sparkle-0.3.0.iso.part1
+3ac92721bbb16f43bd9835ff200103342b499b2f2ab2dc074a015be5c06a66f8  ShinyOS-Sparkle-0.3.0.iso.part2
 ```
 
 Depois grave a ISO num pendrive de 4 GB ou mais (veja o [README](../README.md#instalando)).
