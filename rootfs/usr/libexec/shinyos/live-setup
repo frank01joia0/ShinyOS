@@ -1,0 +1,45 @@
+#!/bin/sh
+# live-setup — prepara o modo live com o KDE Plasma (chamado pelo /etc/rc).
+#
+# O /nix (Nix + KDE + instalador) vem comprimido na mídia, só leitura; aqui
+# ele ganha uma camada de escrita na RAM (overlay). O usuário "live" entra
+# direto no Plasma, com o instalador aberto e um atalho na área de trabalho.
+media=/run/shinyos/media
+[ -d "$media/nix/store" ] || exit 0
+
+rw=/run/shinyos/nix-rw
+mkdir -p "$rw/upper" "$rw/work" /nix
+mount -t overlay overlay -o "lowerdir=$media/nix,upperdir=$rw/upper,workdir=$rw/work" /nix || {
+    echo "[!] Não consegui montar o /nix do live: o KDE não vai abrir"
+    exit 1
+}
+
+# Liga o Nix e o KDE ao sistema (usuários, nix.conf, udev, PAM, dbus, rc.conf)
+SHINY_NO_START=1 /usr/sbin/shiny-nix-setup >/dev/null
+/usr/sbin/shiny-desktop integrate >/dev/null
+
+# Usuário da sessão: sem senha, sudo sem senha (o instalador usa)
+if ! grep -q '^live:' /etc/passwd; then
+    adduser -D -s /bin/sh -u 1000 -g "ShinyOS Live" live
+    for g in wheel audio video input; do addgroup live "$g" 2>/dev/null; done
+fi
+mkdir -p /etc/sudoers.d
+echo 'live ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/live
+chmod 440 /etc/sudoers.d/live
+
+h=/home/live
+mkdir -p "$h/Desktop" "$h/.config/autostart" "$h/.local/share/applications"
+cat > "$h/.local/share/applications/shiny-installer.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Instalar a ShinyOS
+Comment=Instala a ShinyOS no computador
+Exec=/nix/var/nix/profiles/shiny-desktop/bin/shiny-installer
+Icon=system-software-install
+Terminal=false
+Categories=System;
+EOF
+cp "$h/.local/share/applications/shiny-installer.desktop" "$h/Desktop/"
+cp "$h/.local/share/applications/shiny-installer.desktop" "$h/.config/autostart/"
+chmod 755 "$h/Desktop/shiny-installer.desktop"   # o Plasma só abre atalhos executáveis
+chown -R live:live "$h"

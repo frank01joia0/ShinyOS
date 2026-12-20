@@ -14,42 +14,46 @@ ShinyOS isn't based on any other distro. It brings together:
 
 It carries on **LunairOS**, a friend's distro that was discontinued. Thank you for the foundation. 💜
 
-**Current release:** 0.2.0 "Glimmer"
+**Current release:** 0.3.0 "Sparkle"
 
 ---
 
 ## Highlights
 
+- 🐧 **Linux kernel 7.3**
 - 🖥️ **KDE Plasma 6** (Wayland) with Dolphin, Konsole, Kate, Okular, Gwenview, Firefox and the Oxygen theme
 - 📶 **Wi-Fi** through the `wifi` command, with WPA2 and WPA3. Works with Intel, Realtek, MediaTek, Atheros and Broadcom cards
 - 🔐 **sudo** for administrators (the `wheel` group)
 - 📦 **100k+ programs** through Nix: `pkg install htop`
-- 💿 **Guided installer** (in Portuguese):
-  - picks the disk, user, keyboard and time zone through menus;
+- 💿 **Graphical installer** (in Portuguese), inside the live KDE session:
+  - pick the keyboard, disk, user and time zone with the mouse;
+  - copies KDE from the USB stick: **no internet needed**;
   - works on **UEFI and BIOS** machines.
 - ⚙️ **`shiny` menu** for Wi-Fi, users, passwords, network, keyboard, time zone, services and packages
 - 🛟 **ext4 disk**, checked automatically on every boot
-- 🌙 **Live mode**: try it from a USB stick without installing anything
+- 🌙 **Live mode with KDE Plasma**: try it from a USB stick without installing anything
 
 ## Installing
 
-1. Download or build the ISO (see below).
+1. Download the ISO from [BuzzHeavier](https://buzzheavier.com/isgpsp9xmt3l) (single file) or from the GitHub release in 2 parts (see [iso/ISO.md](iso/ISO.md)), or build it (see below).
 2. Write it to a USB stick. **Double-check `/dev/sdX`**: the chosen disk gets erased.
 
    ```sh
-   sudo dd if=ShinyOS-Glimmer-0.2.0.iso of=/dev/sdX bs=4M status=progress conv=fsync
+   sudo dd if=ShinyOS-Sparkle-0.3.0.iso of=/dev/sdX bs=4M status=progress conv=fsync
    ```
 
-3. Boot from the stick. The welcome menu opens by itself.
-4. If you need internet, choose **Conectar ao Wi-Fi** (wired works automatically).
-5. Choose **Instalar a ShinyOS no computador** and answer the questions.
+3. Boot from the stick. KDE Plasma starts by itself, with the installer open.
+4. Follow the installer's steps (if you close it, use the **Instalar a ShinyOS** icon on the desktop).
+5. At the end, click **Reiniciar agora** and remove the stick.
 6. Reboot and log in with your user. KDE Plasma starts by itself.
 
 **Requirements:**
 - 64-bit (x86_64);
-- 2 GB of RAM (4 GB recommended);
+- 4 GB of RAM;
 - 20 GB of disk;
-- internet to install KDE (about 1.7 GB download).
+- a USB stick of 4 GB or more.
+
+It supports 8th-gen and newer Intel laptops, such as the **Lenovo IdeaPad S145 (2019, i5-8265U)**: I2C touchpad, Realtek/Intel/Qualcomm Wi-Fi, sound, webcam, card reader, Fn keys and battery saving.
 
 ## Using it
 
@@ -79,7 +83,7 @@ desktop_autostart="YES"
 ## Known limitations
 
 - There's no graphical login screen: Plasma starts when you log in on `tty1`.
-- There's no driver for **NVIDIA** GPUs yet. Intel, AMD and virtual machines work.
+- **NVIDIA** GPUs use the proprietary 580 (legacy) driver, from the GTX 750 and GTX 900 series to RTX 40, including the MX110/MX250 laptop chips. RTX 50 cards don't work yet. On Intel + NVIDIA laptops the screen stays on Intel and you run a program on NVIDIA with `prime-run program`.
 - Enterprise Wi-Fi (eduroam) must be configured by hand.
 - Bluetooth doesn't work yet.
 - So far it has only been tested in virtual machines. Reports from real hardware are very welcome!
@@ -101,7 +105,7 @@ Then:
 make release
 ```
 
-This downloads and compiles the kernel, BusyBox, sudo, wpa_supplicant and the rest of the base system, producing `build/ShinyOS-Glimmer-0.2.0.iso`. Every download is SHA-256 checked. The first build takes a while; later builds are quick.
+This downloads and compiles the kernel, BusyBox, sudo, wpa_supplicant and the rest of the base system, It also builds KDE Plasma with Nix without installing Nix on your machine (it runs isolated with `bwrap`, in `build/nixroot`; about 6 GB, 3 GB download). The result is `build/ShinyOS-Sparkle-0.3.0.iso`. Every download is SHA-256 checked. The first build takes a while; later builds are quick.
 
 ### Testing in QEMU
 
@@ -112,7 +116,7 @@ make run-install    # live + a 20 GB virtual disk, to try the installer
 make run-disk       # boot the installed virtual disk
 ```
 
-For KDE, give the VM more memory: `make run-disk QEMU_MEM=2G`.
+The VM gets 4 GB of memory (KDE needs it). To change it: `make run QEMU_MEM=6G`.
 
 ### Project layout
 
@@ -122,10 +126,10 @@ kernel/       Linux kernel build
 busybox/      BusyBox build (static, musl)
 ports/        sudo, wpa_supplicant (+OpenSSL, libnl), e2fsprogs and firmware
 userland/     ShinyOS programs: shinyfetch, shiny-install, shiny-efiboot
-rootfs/       system files: /etc, rc.d, menus, Nix and desktop setup
+rootfs/       system files: /etc, rc.d, menus, Nix, desktop setup and the graphical installer
 initramfs/    the boot /init (live mode and installed system)
 iso/          GRUB and ISO generation
-scripts/      build helper scripts
+scripts/      build helper scripts (mknix.sh builds the /nix with KDE)
 ```
 
 ## Roadmap
@@ -137,7 +141,7 @@ scripts/      build helper scripts
 - [ ] Testing on real hardware
 - [ ] Graphical login screen
 - [ ] Bluetooth and eduroam from the menu
-- [ ] NVIDIA driver
+- [x] NVIDIA driver (580 legacy)
 - [ ] ShinyOS's own skeuomorphic theme
 
 ## License

@@ -24,6 +24,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Free disk space (o /nix com o KDE ocupa uns 6 GB)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+
       - name: Install dependencies
         run: make install-deps-debian
 
@@ -36,7 +39,7 @@ jobs:
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ShinyOS-Glimmer-0.2.0
+          name: ShinyOS-Sparkle-0.3.0
           path: build/*.iso
 
       - name: Notify Discord (finish)

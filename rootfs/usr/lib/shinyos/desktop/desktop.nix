@@ -7,10 +7,40 @@ let
   nixpkgs = builtins.fetchTarball
     "https://releases.nixos.org/nixos/26.05/nixos-26.05.13050.08d3a97586f6/nixexprs.tar.xz";
   pkgs = import nixpkgs {
-    config.allowUnfree = false;
+    # Só o driver da NVIDIA é proprietário
+    config.allowUnfreePredicate = pkg: builtins.match "nvidia.*" (pkg.pname or "") != null;
   };
   kde = pkgs.kdePackages;
+
+  # OpenGL/Vulkan da NVIDIA (580 legacy). O módulo do kernel é compilado no
+  # kernel/Makefile, que lê esta versão daqui: as duas têm que ser iguais.
+  nvidiaVersion = "580.178.04";
+  nvidia = pkgs.linuxPackages.nvidiaPackages.legacy_580.override {
+    libsOnly = true;
+    disable32Bit = true;
+  };
+
+  # O pacote libsOnly não traz os programas: o nvidia-smi sai do mesmo instalador
+  nvidia-smi = pkgs.stdenv.mkDerivation {
+    pname = "nvidia-smi";
+    version = nvidiaVersion;
+    src = nvidia.src;
+    unpackPhase = "sh $src --extract-only --target nv >/dev/null; cd nv";
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    runtimeDependencies = [ nvidia ];  # ele abre a libnvidia-ml com dlopen
+    installPhase = "install -Dm755 nvidia-smi $out/bin/nvidia-smi";
+  };
+
+  # Instalador gráfico do modo live (código em ./installer)
+  shiny-installer = pkgs.stdenv.mkDerivation {
+    pname = "shiny-installer";
+    version = "1";
+    src = ./installer;
+    nativeBuildInputs = [ pkgs.cmake pkgs.qt6.wrapQtAppsHook ];
+    buildInputs = [ pkgs.qt6.qtbase ];
+  };
 in
+assert nvidia.version == nvidiaVersion;
 pkgs.buildEnv {
   name = "shiny-desktop";
   ignoreCollisions = true;
@@ -25,7 +55,11 @@ pkgs.buildEnv {
     eudev
     mesa
     libglvnd
+    nvidia
+    nvidia-smi
     vulkan-loader
+    mesa-demos    # glxinfo, eglinfo
+    vulkan-tools  # vulkaninfo
     xwayland
     fontconfig
     shared-mime-info
@@ -101,5 +135,7 @@ pkgs.buildEnv {
     kde.spectacle
     kde.kcalc
     firefox
+
+    shiny-installer
   ];
 }

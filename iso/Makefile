@@ -3,8 +3,8 @@
 TOP ?= ..
 BUILD ?= $(TOP)/build
 PROJECT ?= ShinyOS
-VERSION ?= 0.2.0
-CODENAME ?= Glimmer
+VERSION ?= 0.3.0
+CODENAME ?= Sparkle
 
 ISO_ROOT ?= $(BUILD)/iso
 KERNEL_IMAGE ?= $(BUILD)/kernel/bzImage
@@ -13,6 +13,10 @@ ISO_IMAGE ?= $(BUILD)/$(PROJECT)-$(CODENAME)-$(VERSION).iso
 EFI_IMAGE ?= $(BUILD)/BOOTX64.EFI
 GRUB_CFG ?= $(TOP)/iso/boot/grub/grub.cfg
 FIRMWARE_DIR ?= $(BUILD)/firmware
+# Firmware GSP da NVIDIA, extraído junto com o módulo (kernel/Makefile)
+NVIDIA_FW_DIR ?= $(BUILD)/kernel/modules/lib/firmware
+# /nix do live (Nix + KDE), montado pelo scripts/mknix.sh
+NIX_ROOT ?= $(BUILD)/nixroot/nix
 ISO_LABEL ?= SHINYOS_$(subst .,_,$(VERSION))
 
 GRUB_MKRESCUE ?= $(shell command -v grub-mkrescue || command -v grub2-mkrescue)
@@ -61,8 +65,14 @@ $(ISO_IMAGE): FORCE
 >cp "$(KERNEL_IMAGE)" "$(ISO_ROOT)/boot/vmlinuz"
 >cp "$(INITRAMFS_IMAGE)" "$(ISO_ROOT)/boot/initramfs.img"
 >@if [ -d "$(FIRMWARE_DIR)" ]; then cp -a "$(FIRMWARE_DIR)" "$(ISO_ROOT)/firmware"; else echo "[!] sem firmware na ISO"; fi
+>@if [ -d "$(NVIDIA_FW_DIR)" ]; then mkdir -p "$(ISO_ROOT)/firmware" && cp -a "$(NVIDIA_FW_DIR)/." "$(ISO_ROOT)/firmware/"; fi
 >sed 's/@PRETTY@/$(PROJECT) $(VERSION) "$(CODENAME)"/g' "$(GRUB_CFG)" > "$(ISO_ROOT)/boot/grub/grub.cfg"
->"$(GRUB_MKRESCUE)" -o "$@" "$(ISO_ROOT)" -- -volid "$(ISO_LABEL)"
+># O /nix entra compactado (zisofs, o kernel descompacta ao ler) e com dono root.
+># Só ele: o GRUB não lê arquivos compactados.
+>@if [ -d "$(NIX_ROOT)/store" ]; then nix="-map $(NIX_ROOT) /nix -chown_r 0 /nix -- -chgrp_r 0 /nix -- -set_filter_r --zisofs /nix --"; \
+>else echo "[!] sem $(NIX_ROOT): o live não vai ter o KDE"; nix=; fi; \
+>echo "[*] Gravando a ISO (com o KDE, leva alguns minutos)..."; \
+>"$(GRUB_MKRESCUE)" -o "$@" "$(ISO_ROOT)" -- -volid "$(ISO_LABEL)" -compliance iso_9660_level=3 $$nix
 >echo "[✓] ISO pronta: $@"
 
 list: $(ISO_IMAGE)

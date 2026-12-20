@@ -6,6 +6,14 @@
 #   partição 2: resto do disco, ext4             -> /
 # O GRUB é instalado para os dois modos: boot.img/core.img no começo do
 # disco (BIOS) e \EFI\BOOT\BOOTX64.EFI (UEFI, com entrada na NVRAM).
+#
+#   shiny-install             instalador em modo texto
+#   shiny-install --gui-info  discos e opções, para o instalador gráfico (shiny-installer)
+#   shiny-install --auto      instala sem perguntas; as respostas (variáveis de shell)
+#                             chegam pela entrada padrão. Usado pelo shiny-installer.
+#
+# Se o live tem o KDE (/nix da ISO), o /nix inteiro é copiado para o disco:
+# o desktop é instalado sem internet.
 
 set -u
 . /usr/lib/shinyos/ui.sh
@@ -39,6 +47,21 @@ blk_uuid() {
     blkid "$1" | sed -n 's/.* UUID="\([^"]*\)".*/\1/p'
 }
 
+# list_disks: uma linha "nome<TAB>descrição" por disco onde dá para instalar
+list_disks() {
+    for d in /sys/block/*; do
+        n=${d##*/}
+        case $n in loop*|ram*|sr*|zram*|fd*) continue ;; esac
+        blkid "/dev/$n" 2>/dev/null | grep -q 'LABEL="SHINYOS_' && continue  # o próprio pendrive
+        size=$(( $(cat "$d/size") / 2048 ))
+        [ "$size" -ge 1024 ] || continue
+        model=$(sed 's/ *$//' "$d/device/model" 2>/dev/null)
+        rem=; [ "$(cat "$d/removable" 2>/dev/null)" = 1 ] && rem=", removível"
+        if [ "$size" -ge 10240 ]; then hsize="$((size / 1024)) GB"; else hsize="$size MB"; fi
+        printf '%s\t/dev/%s — %s (%s%s)\n' "$n" "$n" "$hsize" "${model:-disco}" "$rem"
+    done
+}
+
 # ask_password "para quem" -> $PASSWORD
 ask_password() {
     while :; do
@@ -61,23 +84,50 @@ done
 has_bios=; [ -f "$SHINY_LIB/bios/core.img" ] && has_bios=1
 has_nix=;  ls "$SHINY_LIB"/nix/nix-*.tar.xz >/dev/null 2>&1 && has_nix=1
 uefi=;     [ -d /sys/firmware/efi ] && uefi=1
+# KDE pronto no live (o /nix veio da ISO): copia em vez de baixar
+live_desktop=; [ -x /nix/var/nix/profiles/shiny-desktop/bin/startplasma-wayland ] && live_desktop=1
+
+AUTO=
+case ${1:-} in
+    --gui-info)
+        printf 'keymap_names\t%s\nkeymap_values\t%s\ntz_names\t%s\ntz_values\t%s\n' \
+            "$UI_KEYMAP_NAMES" "$UI_KEYMAP_VALUES" "$UI_TZ_NAMES" "$UI_TZ_VALUES"
+        list_disks | sed 's/^/disk\t/'
+        exit 0 ;;
+    --auto)
+        AUTO=1
+        # Respostas da GUI (com as senhas) pela entrada padrão, nunca em arquivo
+        disk= user_new= user_pass= root_pass= hostname_new= keymap_new= tz_new= install_nix= install_desktop=
+        eval "$(cat)"
+        # Saída que a GUI entende: STEP/OK/WARN/INFO no começo da linha
+        ui_hi= ui_ok= ui_err= ui_dim= ui_b= ui_off=
+        ui_step() { echo "STEP $1 $2"; }
+        ui_ok()   { echo "OK $*"; }
+        ui_warn() { echo "WARN $*"; }
+        ui_say()  { echo "INFO $*"; }
+        [ -n "$disk" ] && [ -e "/sys/block/$disk" ] || die "Disco inválido: $disk"
+        [ -n "$user_new" ] && [ -n "$user_pass" ] && [ -n "$root_pass" ] || die "Faltam usuário ou senha."
+        [ -n "$has_nix" ] || [ -n "$live_desktop" ] || install_nix=
+        [ -n "$install_nix" ] || install_desktop=
+        dev=/dev/$disk
+        size_mib=$(( $(cat "/sys/block/$disk/size") / 2048 )) ;;
+    '') ;;
+    *) echo "uso: shiny-install [--gui-info | --auto < respostas]"; exit 1 ;;
+esac
+
+if [ -z "$AUTO" ]; then  # --- perguntas (modo texto) ---------------------------
 
 # --- 1. disco ------------------------------------------------------------------
 ui_title "Instalador da ShinyOS — 1/$STEPS: disco"
 labels=
 names=
-for d in /sys/block/*; do
-    n=${d##*/}
-    case $n in loop*|ram*|sr*|zram*|fd*) continue ;; esac
-    blkid "/dev/$n" 2>/dev/null | grep -q 'LABEL="SHINYOS_' && continue  # o próprio pendrive
-    size=$(( $(cat "$d/size") / 2048 ))
-    [ "$size" -ge 1024 ] || continue
-    model=$(sed 's/ *$//' "$d/device/model" 2>/dev/null)
-    rem=; [ "$(cat "$d/removable" 2>/dev/null)" = 1 ] && rem=", removível"
-    if [ "$size" -ge 10240 ]; then hsize="$((size / 1024)) GB"; else hsize="$size MB"; fi
-    labels="$labels${labels:+|}/dev/$n — $hsize (${model:-disco}$rem)"
+tab=$(printf '\t')
+while IFS=$tab read -r n label; do
+    labels="$labels${labels:+|}$label"
     names="$names $n"
-done
+done <<EOF
+$(list_disks)
+EOF
 [ -n "$names" ] || die "Nenhum disco com pelo menos 1 GB foi encontrado."
 
 ui_say "Em qual disco instalar? ${ui_err}Tudo nele será apagado.${ui_off}"
@@ -132,7 +182,13 @@ tz_new=$REPLY
 ui_title "Instalador da ShinyOS — 6/$STEPS: programas e desktop"
 install_nix=
 install_desktop=
-if [ -n "$has_nix" ]; then
+if [ -n "$live_desktop" ]; then
+    ui_say "O Nix e o desktop ${ui_b}KDE Plasma${ui_off} deste live serão copiados para o disco."
+    ui_say "Não precisa de internet. Recomendado: disco com 20 GB ou mais."
+    install_nix=1
+    install_desktop=1
+    ui_pause
+elif [ -n "$has_nix" ]; then
     ui_say "O Nix permite instalar milhares de programas com: pkg install <nome>"
     ui_say "Ocupa uns 150 MB. Dá para instalar depois com: sudo pkg setup"
     echo
@@ -162,11 +218,13 @@ printf '    Nome da máquina .. %s\n' "$hostname_new"
 printf '    Teclado .......... %s\n' "$keymap_new"
 printf '    Fuso horário ..... %s\n' "$tz_new"
 printf '    Nix .............. %s\n' "$([ -n "$install_nix" ] && echo sim || echo não)"
-printf '    KDE Plasma ....... %s\n' "$([ -n "$install_desktop" ] && echo 'sim (baixa ~3 GB)' || echo não)"
+printf '    KDE Plasma ....... %s\n' "$([ -z "$install_desktop" ] && echo não || { [ -n "$live_desktop" ] && echo 'sim (copiado do live)' || echo 'sim (baixa ~3 GB)'; })"
 printf '    Boot ............. %s\n' "$([ -n "$has_bios" ] && echo 'UEFI e BIOS' || echo UEFI)"
 echo
 ui_ask "Digite ${ui_b}sim${ui_off} para apagar $dev e instalar:"
 [ "$REPLY" = sim ] || [ "$REPLY" = SIM ] || { ui_say "Instalação cancelada. Nada foi alterado."; exit 1; }
+
+fi  # --- fim das perguntas ------------------------------------------------------
 
 # =================================================================================
 ui_step 1/6 "Particionando $dev"
@@ -208,6 +266,10 @@ for d in proc sys dev run tmp mnt media; do mkdir -p "$TARGET/$d"; done
 chmod 1777 "$TARGET/tmp"
 rm -f "$TARGET/etc/shinyos/live" "$TARGET/root/.ash_history"
 rm -rf "$TARGET/var/log/"* "$TARGET/var/spool/cron/crontabs/"* "$TARGET/var/tmp/"*
+# O usuário "live" (sessão do KDE do live) não vai para o sistema instalado
+rm -f "$TARGET/etc/sudoers.d/live"
+grep -q '^live:' "$TARGET/etc/passwd" && chroot "$TARGET" deluser --remove-home live 2>/dev/null
+rm -rf "$TARGET/home/live"
 
 ui_step 4/6 "Configurando"
 uuid_root=$(blk_uuid "$root")
@@ -269,13 +331,21 @@ fi
 sync
 
 if [ -n "$install_nix" ]; then
-    ui_step 6/6 "Instalando o Nix (pode levar um minuto)"
     mount --bind /dev "$TARGET/dev"
     mount -t devpts devpts "$TARGET/dev/pts"
     mount -t proc proc "$TARGET/proc"
     mount -t sysfs sysfs "$TARGET/sys"
+    if [ -n "$live_desktop" ]; then
+        ui_step 6/6 "Copiando o Nix e o KDE Plasma (leva alguns minutos)"
+        cp -a /nix "$TARGET/" || die "Falha ao copiar o /nix"
+        ui_ok "KDE Plasma copiado"
+    else
+        ui_step 6/6 "Instalando o Nix (pode levar um minuto)"
+    fi
     chroot "$TARGET" /usr/sbin/shiny-nix-setup || { ui_warn "O Nix falhou; dá para tentar depois com: sudo pkg setup"; install_desktop=; }
-    if [ -n "$install_desktop" ]; then
+    if [ -n "$install_desktop" ] && [ -n "$live_desktop" ]; then
+        chroot "$TARGET" /usr/sbin/shiny-desktop integrate || ui_warn "Não consegui configurar o KDE no disco."
+    elif [ -n "$install_desktop" ]; then
         ui_step 6/6 "Baixando e instalando o KDE Plasma (pode levar bastante tempo)"
         cp /etc/resolv.conf "$TARGET/etc/resolv.conf"
         SHINY_CHROOT=1 chroot "$TARGET" /usr/sbin/shiny-desktop install ||
@@ -291,3 +361,4 @@ printf '\n'
 ui_ok "${ui_b}A ShinyOS foi instalada em $dev!${ui_off}"
 ui_say "Remova o pendrive/CD e reinicie (comando: reboot)."
 ui_say "Depois, entre como ${ui_b}$user_new${ui_off}. O menu de configurações abre com: shiny"
+exit 0

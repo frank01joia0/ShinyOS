@@ -1,19 +1,18 @@
 #!/bin/sh
-# Chamado pelo getty do tty1: no modo live entra direto como root,
-# no sistema instalado pede usuário e senha normalmente.
+# Chamado pelo getty do tty1.
+#   live com KDE:  entra direto como "live" e o Plasma abre sozinho
+#   live sem KDE:  entra direto como root (menu de boas-vindas)
+#   instalado:     pede usuário e senha
+#
+# Com o desktop, o login do perfil (com PAM) registra a sessão no elogind,
+# que dá ao KDE acesso à placa de vídeo e ao teclado/mouse.
+P=/nix/var/nix/profiles/shiny-desktop
+pam_login=
+[ -x "$P/bin/login" ] && [ -f /etc/pam.d/login ] && pidof elogind >/dev/null 2>&1 && pam_login=$P/bin/login
+
 if [ -e /etc/shinyos/live ]; then
-    # Com o desktop instalado, o login do perfil (com PAM) registra a sessão no
-# elogind, que dá ao KDE acesso à placa de vídeo e ao teclado/mouse
-P=/nix/var/nix/profiles/shiny-desktop
-if [ -x "$P/bin/login" ] && [ -f /etc/pam.d/login ] && pidof elogind >/dev/null 2>&1; then
-    exec "$P/bin/login"
+    [ -n "$pam_login" ] && grep -q '^live:' /etc/passwd && exec "$pam_login" -f live
+    exec /bin/login -f root
 fi
-exec /bin/login -f root
-fi
-# Com o desktop instalado, o login do perfil (com PAM) registra a sessão no
-# elogind, que dá ao KDE acesso à placa de vídeo e ao teclado/mouse
-P=/nix/var/nix/profiles/shiny-desktop
-if [ -x "$P/bin/login" ] && [ -f /etc/pam.d/login ] && pidof elogind >/dev/null 2>&1; then
-    exec "$P/bin/login"
-fi
+[ -n "$pam_login" ] && exec "$pam_login"
 exec /bin/login

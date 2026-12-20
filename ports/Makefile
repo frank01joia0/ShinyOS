@@ -44,8 +44,12 @@ FIRMWARE_VERSION := 20260916
 FIRMWARE_SHA256 := f80dcb757a623deda62200c08e0e1a88c76fb6b54964f31b35fa74da1c90ccc5
 FIRMWARE_URL := https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-$(FIRMWARE_VERSION).tar.xz
 FIRMWARE_DIR ?= $(BUILD)/firmware
+# regulatory.db (canais e potência do Wi-Fi por país) não vem no linux-firmware
+REGDB_VERSION := 2026.09.03
+REGDB_SHA256 := b22e0901227b820cd1c280abe681a15b773a5103a5e10dc442e94ebb34cbf58d
+REGDB_URL := https://cdn.kernel.org/pub/software/network/wireless-regdb/wireless-regdb-$(REGDB_VERSION).tar.xz
 # Só o que interessa: Wi-Fi, rede cabeada, GPUs e áudio (SOF)
-FIRMWARE_PATTERNS := regulatory.db* iwlwifi-* intel/iwlwifi intel/sof* intel/ibt-* \
+FIRMWARE_PATTERNS := iwlwifi-* intel/iwlwifi intel/sof* intel/ibt-* \
     rtw88 rtw89 rtlwifi rtl_nic mediatek mt7601u.bin rt2870.bin rt3070.bin \
     ath9k_htc ath10k ath11k ath12k brcm cypress amdgpu i915 xe
 
@@ -153,6 +157,9 @@ $(STAMP)-firmware:
 >cd "$(WORK)/fw-all" && for p in $(FIRMWARE_PATTERNS); do \
 >    for f in $$p $$p.xz; do [ -e "$$f" ] || [ -L "$$f" ] && cp -a --parents "$$f" "$(FIRMWARE_DIR)/" 2>/dev/null; done; \
 >done; true
+>$(FETCH) "$(REGDB_URL)" "$(DL_DIR)/wireless-regdb-$(REGDB_VERSION).tar.xz" "$(REGDB_SHA256)"
+>tar -xf "$(DL_DIR)/wireless-regdb-$(REGDB_VERSION).tar.xz" -C "$(FIRMWARE_DIR)" --strip-components=1 \
+>    wireless-regdb-$(REGDB_VERSION)/regulatory.db wireless-regdb-$(REGDB_VERSION)/regulatory.db.p7s
 >echo "[✓] Firmware: $$(du -sh "$(FIRMWARE_DIR)" | cut -f1)"
 >rm -rf "$(WORK)/fw-all" "$(WORK)/linux-firmware-$(FIRMWARE_VERSION)"
 >touch "$@"

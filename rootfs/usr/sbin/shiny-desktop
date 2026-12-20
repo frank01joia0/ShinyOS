@@ -4,6 +4,7 @@
 #   shiny-desktop update      atualiza para a versão do desktop.nix atual
 #   shiny-desktop remove      desinstala (o espaço volta após: pkg clean)
 #   shiny-desktop status
+#   shiny-desktop integrate   só liga o /etc ao perfil já existente (live, instalador)
 
 set -u
 . /usr/lib/shinyos/ui.sh
@@ -103,6 +104,11 @@ case ${1:-status} in
         ui_say "Entre no tty1 com seu usuário (não root) e o Plasma abre sozinho."
         ui_say "Para abrir manualmente: shiny-session"
         ;;
+    integrate)
+        ui_need_root "shiny-desktop integrate"
+        [ -e "$PROFILE" ] || { ui_warn "O desktop não está no /nix."; exit 1; }
+        integrate
+        ;;
     remove)
         ui_need_root "shiny-desktop remove"
         need_nix
@@ -121,7 +127,7 @@ case ${1:-status} in
         fi
         ;;
     *)
-        sed -n '2,6s/^# \{0,1\}//p' "$0"
+        sed -n '2,7s/^# \{0,1\}//p' "$0"
         exit 1
         ;;
 esac
